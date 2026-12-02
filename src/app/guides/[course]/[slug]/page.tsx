@@ -44,12 +44,9 @@ function Block({ block }: { block: GuideBlock }) {
       );
     case 'quote':
       return (
-        <figure className="flex gap-3.5 rounded-2xl bg-blue-50/60 p-4 sm:p-5">
-          <Image src={headshot} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full object-cover object-[50%_0%]" />
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <blockquote className="text-[16.5px] leading-[1.7] text-slate-800">“{block.text}”</blockquote>
-            <figcaption className="text-xs font-semibold text-blue-700">How Garrett explains it</figcaption>
-          </div>
+        <figure className="flex flex-col gap-1.5 rounded-r-2xl border-l-[3px] border-blue-500 bg-blue-50/60 py-4 pl-5 pr-4 sm:py-5 sm:pr-5">
+          <blockquote className="text-[16.5px] leading-[1.7] text-slate-800">“{block.text}”</blockquote>
+          <figcaption className="text-xs font-semibold text-blue-700">How Garrett explains it</figcaption>
         </figure>
       );
     case 'table':
@@ -134,7 +131,7 @@ export default async function GuidePage({ params }: { params: Promise<Params> })
       <article className="mx-auto flex max-w-[720px] flex-col gap-10">
         <header className="flex flex-col gap-5">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-slate-500">
-            <Link href="/guides" className="hover:text-slate-900">Guides</Link>
+            <Link href={`/ap-blog-home?subject=${guide.course === 'ap-macroeconomics' ? 'macro' : 'micro'}`} className="hover:text-slate-900">Learn</Link>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             <span>{courseLabel}</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -207,7 +204,7 @@ export default async function GuidePage({ params }: { params: Promise<Params> })
           ) : null}
           {FEATURES.tutoring ? (
             <Link
-              href="/tutoring#book"
+              href="/tutoring/book"
               className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-200"
             >
               <CalendarDays className="h-6 w-6 shrink-0 text-blue-600" aria-hidden />

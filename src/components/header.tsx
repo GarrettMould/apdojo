@@ -72,7 +72,11 @@ export function Header() {
   const showMcqPractice =
     isEconCourse(displaySubject) || displaySubject === 'gov' || displaySubject === 'stats';
 
+  /** Tutoring is the first nav link for AP Macro and AP Micro only. */
+  const showTutoringLink = FEATURES.tutoring && isEconCourse(displaySubject);
+
   const mobilePracticeLinks: { label: string; href: string; prefetch?: boolean }[] = [
+    ...(showTutoringLink ? [{ label: 'Tutoring', href: '/tutoring' }] : []),
     ...(showMcqPractice
       ? [{ label: 'MCQ Practice', href: mcqPracticeHref }]
       : []),
@@ -80,7 +84,7 @@ export function Header() {
       ? [
           {
             label: 'FRQ Practice',
-            href: `/unitFRQpracticePage?subject=${displaySubject}&frqId=${displaySubject === 'macro' ? 1 : 2}`,
+            href: `/unitFRQpracticePage?subject=${displaySubject}`,
           },
         ]
       : []),
@@ -99,8 +103,7 @@ export function Header() {
     ...(FEATURES.guidedExplainers && FEATURES.showExplainersInNav && displaySubject === 'macro'
       ? [{ label: 'Explainers', href: '/ap-macro/explainers' }]
       : []),
-    ...(isEconCourse(displaySubject) ? [{ label: 'Blog', href: '/ap-blog-home' }] : []),
-    ...(FEATURES.tutoring && FEATURES.showTutoringInNav && isEconCourse(displaySubject) ? [{ label: 'Tutoring', href: '/tutoring' }] : []),
+    ...(isEconCourse(displaySubject) ? [{ label: 'Learn', href: '/ap-blog-home' }] : []),
   ];
 
   const toggleMobileMenu = () => {
@@ -200,6 +203,14 @@ export function Header() {
           {/* Desktop Navigation, XP, and Auth Buttons */}
           <div className="hidden xl:flex items-center gap-x-6 2xl:gap-x-8">
             <nav className="flex items-center space-x-6 2xl:space-x-10">
+              {showTutoringLink ? (
+                <Link
+                  href="/tutoring"
+                  className={`whitespace-nowrap text-lg text-gray-700 transition-colors font-bold ${navHoverClass}`}
+                >
+                  Tutoring
+                </Link>
+              ) : null}
               <div className="relative" ref={practiceDropdownRef}>
                 <button
                   type="button"
@@ -233,7 +244,7 @@ export function Header() {
                       ) : null}
                       {isEconCourse(displaySubject) ? (
                         <Link
-                          href={`/unitFRQpracticePage?subject=${displaySubject}&frqId=${displaySubject === 'macro' ? 1 : 2}`}
+                          href={`/unitFRQpracticePage?subject=${displaySubject}`}
                           className="block px-5 py-3.5 text-lg font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-colors"
                           onClick={() => setIsPracticeDropdownOpen(false)}
                         >
@@ -247,15 +258,6 @@ export function Header() {
                       >
                         Create a Quiz
                       </Link>
-                      {FEATURES.tutoring && FEATURES.showTutoringInNav && isEconCourse(displaySubject) ? (
-                        <Link
-                          href="/tutoring"
-                          className={`block 2xl:hidden px-5 py-3.5 text-lg font-medium text-gray-700 hover:bg-gray-50 transition-colors ${navHoverClass}`}
-                          onClick={() => setIsPracticeDropdownOpen(false)}
-                        >
-                          1-on-1 Tutoring
-                        </Link>
-                      ) : null}
                       {isEconCourse(displaySubject) ? (
                         <>
                           <Link
@@ -270,7 +272,7 @@ export function Header() {
                             className={`block px-5 py-3.5 text-lg font-medium text-gray-700 hover:bg-gray-50 transition-colors ${navHoverClass}`}
                             onClick={() => setIsPracticeDropdownOpen(false)}
                           >
-                            Blog
+                            Learn
                           </Link>
                         </>
                       ) : null}
@@ -325,16 +327,6 @@ export function Header() {
                   className={`whitespace-nowrap text-lg text-gray-700 transition-colors font-bold ${navHoverClass}`}
                 >
                   Explainers
-                </Link>
-              ) : null}
-
-              {/* Top-level only where the bar has room; narrower desktops get it in the Practice menu. */}
-              {FEATURES.tutoring && FEATURES.showTutoringInNav && isEconCourse(displaySubject) ? (
-                <Link
-                  href="/tutoring"
-                  className={`hidden 2xl:inline whitespace-nowrap text-lg text-gray-700 transition-colors font-bold ${navHoverClass}`}
-                >
-                  Tutoring
                 </Link>
               ) : null}
 

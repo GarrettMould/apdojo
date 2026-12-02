@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe-server';
-import { adminDb, auth as adminAuth } from '@/lib/firebase-admin';
+import { auth as adminAuth } from '@/lib/firebase-admin';
 
 export async function POST(req: Request) {
   try {

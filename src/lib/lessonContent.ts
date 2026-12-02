@@ -58,7 +58,8 @@ export interface LessonContent {
 }
 
 export function contentForLesson(course: LessonCourseKey, lesson: string): LessonContent {
-  const guide = TEACHING_GUIDES.find((g) => g.course === GUIDE_COURSE[course] && g.lesson === lesson) ?? null;
+  const inCourse = TEACHING_GUIDES.filter((g) => g.course === GUIDE_COURSE[course]);
+  const guide = inCourse.find((g) => g.lesson === lesson) ?? inCourse.find((g) => g.alsoCovers?.includes(lesson)) ?? null;
   const articles = BLOG_LESSON_INDEX.filter((a) => a.subject === BLOG_SUBJECT[course] && a.lessonIds.includes(lesson))
     .sort((a, b) => a.lessonIds.indexOf(lesson) - b.lessonIds.indexOf(lesson))
     .map((a) => ({ ...a, href: blogArticleHref(a) }));

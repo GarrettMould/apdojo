@@ -7,6 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Loader2, Check } from 'lucide-react';
 import { macroUnits, microUnits, Unit as UnitType } from '@/data/cheatSheets';
+import { getSubjectSlug, getUnitSlug } from '@/lib/practiceSlugs';
 
 export default function SelfAssessmentPage() {
   const { user, loading: authLoading } = useAuthContext();

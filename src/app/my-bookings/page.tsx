@@ -189,7 +189,7 @@ export default function MyBookingsPage() {
           </h2>
           {/* Always first, so booking is in the same place whether or not a lesson is coming up. */}
           <Link
-            href="/tutoring#book"
+            href="/tutoring/book"
             className={`${card} group flex items-center gap-4 p-5 transition hover:-translate-y-px hover:border-blue-200 hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.35)] sm:gap-5 sm:p-6`}
           >
             <span className="relative inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">

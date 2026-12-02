@@ -147,7 +147,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // to these cheat sheet pages and should NOT be listed here to avoid redirect errors.
   // "Explained by Garrett" lesson guides
   const guidePages: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}/guides`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${baseUrl}/ap-blog-home`, changeFrequency: 'weekly', priority: 0.7 },
     ...TEACHING_GUIDES.map((g) => ({
       url: `${baseUrl}${guideHref(g)}`,
       lastModified: new Date(g.updated),

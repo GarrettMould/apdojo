@@ -308,7 +308,7 @@ function UnitFinalPracticeTestsContent() {
     const frqPackAvailable =
       (isGov && unitStimulusFrqs.length > 0) ||
       (isStats && unitStimulusFrqs.length > 0 && isStatsFrqTestUnitAvailable(unit.number));
-    const econFrqPracticeHref = `/unitFRQpracticePage?subject=${effectiveSubject}&frqId=${effectiveSubject === 'macro' ? 1 : 2}`;
+    const econFrqPracticeHref = `/unitFRQpracticePage?subject=${effectiveSubject}`;
     const mcqMeta = getUnitTestMeta(effectiveSubject, unit.number);
     const frqCount = frqPackAvailable ? unitStimulusFrqs.length : 0;
     const frqSeconds =

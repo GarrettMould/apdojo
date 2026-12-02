@@ -89,7 +89,7 @@ export default async function SharedNotesPage({ params }: { params: Promise<{ to
         </div>
 
         <Link
-          href="/tutoring#book"
+          href="/tutoring/book"
           className={`${card} group flex items-center gap-4 p-5 transition hover:-translate-y-px hover:border-blue-200`}
         >
           <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">

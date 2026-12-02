@@ -14,12 +14,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: MODEL_NAME,
-      generationConfig: { temperature: 0.35 },
-    });
-
     const fullPrompt = `You are an AP Economics speaking coach.
 Give quick, encouraging feedback on a student's spoken response.
 

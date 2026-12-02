@@ -113,7 +113,7 @@ function econResources(subject: 'macro' | 'micro'): OfferResource[] {
       id: 'frq',
       title: 'AI-Graded FRQs',
       blurb: 'Write FRQs, get feedback, and practice the graphing steps that cost points.',
-      previewHref: `/unitFRQpracticePage?subject=${subject}&frqId=${subject === 'macro' ? 1 : 2}`,
+      previewHref: `/unitFRQpracticePage?subject=${subject}`,
     },
     {
       id: 'quiz-from-notes',
@@ -221,7 +221,7 @@ export const OFFER_PAGES: Record<OfferCourseSlug, OfferPageConfig> = {
         id: 'frq',
         title: 'AI-Graded FRQs',
         blurb: 'FRQ practice with feedback for Macro and Micro.',
-        previewHref: '/unitFRQpracticePage?subject=macro&frqId=1',
+        previewHref: '/unitFRQpracticePage?subject=macro',
       },
       {
         id: 'quiz-from-notes',

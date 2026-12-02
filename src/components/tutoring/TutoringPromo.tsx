@@ -123,7 +123,7 @@ export function TutoringPromo({
                   <span className="text-3xl font-extrabold text-white">{TUTOR.hourlyRate}</span> per hour
                 </p>
                 <Link
-                  href="/tutoring#book"
+                  href="/tutoring/book"
                   onClick={onClick}
                   className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 py-3 text-base font-semibold text-white shadow-[0_8px_20px_rgba(15,23,42,0.25)] transition hover:-translate-y-px hover:bg-slate-800"
                 >
@@ -202,7 +202,7 @@ export function TutoringPromo({
         </div>
       </div>
       <Link
-        href="/tutoring#calendar"
+        href="/tutoring/book"
         onClick={onClick}
         className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
       >

@@ -61,7 +61,7 @@ function frqPackDirectionsParagraph(
   const allPartsPhrase =
     n === 1 ? 'all parts of the question' : `all parts of all ${n} questions`;
 
-  let pacing: string;
+  let pacing = '';
   if (n <= 0) {
     pacing = '';
   } else if (n === 1) {

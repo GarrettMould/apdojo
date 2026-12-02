@@ -59,7 +59,8 @@ export function TutoringBookingEmbed({ session }: { session: TutoringSessionType
         cal('ui', {
           theme: 'light',
           cssVarsPerTheme: { light: CAL_LIGHT_THEME, dark: { 'cal-brand': BRAND_BLUE } },
-          hideEventTypeDetails: false,
+          // The checkout page's summary already shows the session details, so Cal.com shows only the calendar.
+          hideEventTypeDetails: true,
           layout: 'month_view',
         });
         const onReady = () => !cancelled && setStatus('ready');

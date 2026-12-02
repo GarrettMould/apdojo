@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { blogPosts } from '@/data/blogPosts';
 import { graphExplanationPosts } from '@/data/graphExplanationPosts';
@@ -10,6 +10,7 @@ import { ArrowRight, Clock, Pen } from 'lucide-react';
 import { calculateReadingTime } from '@/utils/readingTime';
 import { generateSeoUrl } from '@/utils/blogUrls';
 import { macroUnits, microUnits } from '@/data/cheatSheets';
+import { TEACHING_GUIDES, guideHref } from '@/data/teachingGuides';
 
 // Graph-only posts (no matching blog post) - unit for syllabus ordering
 const GRAPH_POST_UNIT_FALLBACK: Record<string, number> = {
@@ -26,7 +27,20 @@ type BlogListItem = {
   isGraph: boolean;
   readingTime?: number;
   seoUrl: string;
+  /** Set for an "Explained by Garrett" lesson guide. */
+  guide?: { lesson: string; lessonName: string };
 };
+
+/** The thumbnail for a lesson guide: the lesson number, styled like an AP exam booklet cover. */
+function GuideThumbnail({ item }: { item: BlogListItem }) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white px-3 text-center font-serif">
+      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">AP {item.subject} · Lesson guide</span>
+      <span className="text-5xl font-bold tabular-nums text-black">{item.guide?.lesson}</span>
+      <span className="line-clamp-2 text-xs leading-tight text-gray-700">{item.guide?.lessonName}</span>
+    </div>
+  );
+}
 
 function BlogRow({ item, index }: { item: BlogListItem; index: number }) {
   const isEven = index % 2 === 0;
@@ -47,6 +61,9 @@ function BlogRow({ item, index }: { item: BlogListItem; index: number }) {
           className="rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] border-4 border-black overflow-hidden transition-all group-hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] group-hover:-translate-y-1"
           style={{ width: '220px', height: '150px' }}
         >
+          {item.guide ? (
+            <GuideThumbnail item={item} />
+          ) : (
           <div className="relative w-full h-full bg-white overflow-hidden p-2">
             <Image
               src={item.thumbnailUrl}
@@ -56,6 +73,7 @@ function BlogRow({ item, index }: { item: BlogListItem; index: number }) {
               sizes="170px"
             />
           </div>
+          )}
         </div>
       </Link>
 
@@ -84,6 +102,14 @@ function BlogRow({ item, index }: { item: BlogListItem; index: number }) {
                 <span className="text-gray-400">·</span>
               </>
             )}
+            {item.guide && (
+              <>
+                <span className="font-bold">Explained by Garrett</span>
+                <span className="text-gray-400">·</span>
+                <span>Practice questions</span>
+                <span className="text-gray-400">·</span>
+              </>
+            )}
             {item.isGraph && (
               <>
                 <Pen className="w-3 h-3 flex-shrink-0" />
@@ -102,7 +128,15 @@ function BlogRow({ item, index }: { item: BlogListItem; index: number }) {
 }
 
 export default function BlogHomePage() {
-  const { selectedSubject } = useAuthContext();
+  const { selectedSubject, setSelectedSubject } = useAuthContext();
+
+  // Links like /ap-blog-home?subject=micro (dashboard "See all", guide breadcrumbs) open that course
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('subject');
+    if ((fromUrl === 'macro' || fromUrl === 'micro') && fromUrl !== selectedSubject) setSelectedSubject(fromUrl);
+    // Only on arrival; switching courses afterward is up to the header switcher
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const sortedBlogItems = useMemo(() => {
     const regularPosts = Object.values(blogPosts);
     const graphPosts = Object.values(graphExplanationPosts);
@@ -144,8 +178,28 @@ export default function BlogHomePage() {
         };
       });
 
-    const merged = [...regularItems, ...graphItems];
-    const sorted = merged.sort((a, b) => a.unit - b.unit || a.title.localeCompare(b.title));
+    const guideItems: BlogListItem[] = TEACHING_GUIDES.filter(
+      (g) => (g.course === 'ap-macroeconomics' ? 'macro' : 'micro') === selectedSubject,
+    ).map((g) => ({
+      slug: g.slug,
+      title: g.title,
+      description: g.intro,
+      thumbnailUrl: '',
+      unit: g.unit,
+      subject: g.course === 'ap-macroeconomics' ? 'Macro' : 'Micro',
+      isGraph: false,
+      seoUrl: guideHref(g),
+      guide: { lesson: g.lesson, lessonName: g.lessonName },
+    }));
+
+    // Within a unit: lesson guides first, in lesson order, then posts by title
+    const merged = [...guideItems, ...regularItems, ...graphItems];
+    const sorted = merged.sort(
+      (a, b) =>
+        a.unit - b.unit ||
+        Number(!!b.guide) - Number(!!a.guide) ||
+        (a.guide && b.guide ? a.guide.lesson.localeCompare(b.guide.lesson, undefined, { numeric: true }) : a.title.localeCompare(b.title)),
+    );
     const byUnit = sorted.reduce<Record<number, BlogListItem[]>>((acc, item) => {
       if (!acc[item.unit]) acc[item.unit] = [];
       acc[item.unit].push(item);
@@ -161,10 +215,10 @@ export default function BlogHomePage() {
       <div className="max-w-[720px] mx-auto px-4 py-12">
         <header className="mb-12 text-center">
           <h1 className="text-5xl sm:text-6xl font-black text-gray-900 mb-4 tracking-tight">
-            AP Explained
+            Learn AP {selectedSubject === 'micro' ? 'Micro' : 'Macro'}
           </h1>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-            Deep dives into key concepts, graphs, and exam strategies for AP Macro, Micro, U.S. Government, and Statistics.
+            Lesson guides and deep dives on the concepts, graphs, and exam strategies that trip students up, written by an AP teacher.
           </p>
         </header>
 

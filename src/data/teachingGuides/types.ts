@@ -6,6 +6,8 @@
  * Inline text supports **bold**, *italic* and `formula` marks.
  */
 
+import type { GuideDiagramId } from '@/components/guides/GuideDiagram';
+
 export type GuideCourse = 'ap-microeconomics' | 'ap-macroeconomics';
 
 export type GuideBlock =
@@ -16,7 +18,7 @@ export type GuideBlock =
   /** A row of small figures, e.g. a worked number example. */
   | { type: 'figures'; items: { value: string; label: string; tone?: 'down' | 'up' }[]; label?: string }
   /** A named diagram drawn by the template (see GuideDiagram). */
-  | { type: 'diagram'; id: 'short-run-cost-curves' }
+  | { type: 'diagram'; id: GuideDiagramId }
   /** A highlighted tip, e.g. how the AP exam asks it. */
   | { type: 'callout'; title: string; text: string }
   /**
@@ -58,6 +60,8 @@ export interface TeachingGuide {
   unit: number;
   /** Lesson number in the course framework, e.g. "3.2". */
   lesson: string;
+  /** Other lessons this guide also teaches, so missed-question hints for them find it too. */
+  alsoCovers?: string[];
   lessonName: string;
   title: string;
   /** One or two sentences under the title; also the page description. */

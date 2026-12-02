@@ -220,7 +220,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               className="inline-flex items-center text-black hover:text-gray-700 mb-8 group font-bold"
             >
               <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />
-              Back to Blog
+              Back to Learn
             </Link>
             <GraphExplanationPostComponent post={graphPost} />
           </div>
@@ -288,7 +288,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             className="inline-flex items-center text-black hover:text-gray-700 mb-8 group font-bold"
           >
             <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />
-            Back to Blog
+            Back to Learn
           </Link>
 
           <article>

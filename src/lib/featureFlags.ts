@@ -20,8 +20,9 @@ export const FEATURES = {
   /** Golden questions (free users), redemption rounds and the out-of-questions panel in MCQ practice. */
   practiceGoldLoop: true,
   /**
-   * Show tutoring on the homepage (section + FAQ answer), in the header and in the footer.
-   * Off hides only those links; /tutoring and the other tutoring links work as before.
+   * Show tutoring on the homepage (section + FAQ answer) and in the footer. The header's Tutoring link
+   * shows for AP Macro and AP Micro whenever `tutoring` is on. Off hides only the homepage and footer
+   * links; /tutoring and the other tutoring links work as before.
    */
   showTutoringInNav: false,
   /**

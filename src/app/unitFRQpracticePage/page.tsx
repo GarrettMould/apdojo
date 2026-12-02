@@ -204,7 +204,15 @@ const DrawingSelfReview = ({
 function UnitFRQPracticePageComponent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { selectedSubject, awardXp, user, userData } = useAuthContext();
+  const { selectedSubject, setSelectedSubject, awardXp, user, userData } = useAuthContext();
+
+  // Links like ?subject=micro (menu, offer pages) open that course, even for signed-out visitors
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('subject');
+    if ((fromUrl === 'macro' || fromUrl === 'micro') && fromUrl !== selectedSubject) setSelectedSubject(fromUrl);
+    // Only on arrival; switching courses afterward is up to the header switcher
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [showSeasonPassModal, setShowSeasonPassModal] = useState(false);
