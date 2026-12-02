@@ -4,9 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics';
-
-/** The booking checkout page. */
-export const TUTORING_BOOK_HREF = '/tutoring/book';
+import { TUTORING_BOOK_HREF } from '@/data/tutoring';
 
 /**
  * Fires `tutoring_page_view` once per visit to /tutoring. Old links to the booking section that used to be

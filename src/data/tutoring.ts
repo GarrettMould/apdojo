@@ -7,6 +7,12 @@
 
 export const CAL_ORIGIN = 'https://cal.com';
 
+/**
+ * The booking checkout page. Kept here, not in a 'use client' file: a plain value exported from a client
+ * module reaches server components as a reference stub, not the string.
+ */
+export const TUTORING_BOOK_HREF = '/tutoring/book';
+
 export interface TutoringSessionType {
   id: string;
   name: string;

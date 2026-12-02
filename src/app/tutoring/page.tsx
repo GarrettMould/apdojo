@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Check, ChevronDown, Star } from 'lucide-react';
-import { FREE_SEASON_PASS_LINE, TUTOR, TUTORING_FAQ, TUTORING_SESSION_TYPES } from '@/data/tutoring';
+import { FREE_SEASON_PASS_LINE, TUTOR, TUTORING_BOOK_HREF, TUTORING_FAQ, TUTORING_SESSION_TYPES } from '@/data/tutoring';
 import { tutoringReviews } from '@/data/reviews';
-import { TUTORING_BOOK_HREF, TutoringBookLink, TutoringPageView } from '@/components/tutoring/TutoringTracking';
+import { TutoringBookLink, TutoringPageView } from '@/components/tutoring/TutoringTracking';
 import { FEATURES } from '@/lib/featureFlags';
 import headshot from '../../../public/images/Headshot.jpg';
 
