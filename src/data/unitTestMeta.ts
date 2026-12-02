@@ -42,6 +42,13 @@ export function unitFrqTimeLimitSeconds(questionCount: number, subject: 'gov' | 
   return questionCount * getFrqSecondsPerQuestion(subject);
 }
 
+/** AP exam MCQ pacing (seconds per question) for a course; unit tests and MCQ assignments are timed by it. */
+export function unitMcqSecondsPerQuestion(subject: 'macro' | 'micro' | 'gov' | 'stats'): number {
+  if (subject === 'gov') return GOV_UNIT_MCQ_SECONDS_PER_QUESTION;
+  if (subject === 'stats') return STATS_UNIT_MCQ_SECONDS_PER_QUESTION;
+  return ECON_UNIT_MCQ_SECONDS_PER_QUESTION;
+}
+
 /** Total seconds for a unit MCQ test: (Q × sec/Q), rounded up to the nearest whole minute. */
 export function unitMcqTimeLimitSeconds(questionCount: number, secondsPerQuestion: number): number {
   const rawSeconds = questionCount * secondsPerQuestion;

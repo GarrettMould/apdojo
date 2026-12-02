@@ -26,6 +26,7 @@ import { MCQSidecar } from './MCQSidecar';
 import { DojoReadinessBand } from './DojoReadinessBand';
 import { Scroll } from 'lucide-react';
 import { QuestionWithKeyTerms } from './QuestionWithKeyTerms';
+import { KeyTermsToggle } from './KeyTermsToggle';
 import { ApGovQuestionText, isApGovQuestion } from './ApGovQuestionText';
 import { UnitTestQuestionBody, type QuestionTextHighlight } from './UnitTestQuestionBody';
 import { ExpandableQuestionImage } from './ExpandableQuestionImage';
@@ -53,7 +54,7 @@ import {
 import {
   getUnitTestMeta,
   unitMcqTimeLimitSeconds,
-  ECON_UNIT_MCQ_SECONDS_PER_QUESTION,
+  unitMcqSecondsPerQuestion,
   STATS_FULL_MCQ_SECONDS,
   GOV_FULL_MCQ_SECONDS,
 } from '@/data/unitTestMeta';
@@ -350,12 +351,24 @@ export function FullExam({ questionBank, examType, questionType, examNumber, onT
           return meta.timeLimitSeconds;
         }
       }
-      // Fallback: AP Econ MCQ section pacing (70s/Q, rounded up to whole minutes)
-      return unitMcqTimeLimitSeconds(questions.length, ECON_UNIT_MCQ_SECONDS_PER_QUESTION);
+      // Fallback (MCQ assignments and others): the course's AP exam pacing per question, rounded up to whole minutes
+      return unitMcqTimeLimitSeconds(questions.length, unitMcqSecondsPerQuestion(examType));
     }
     // Default to 60 minutes for other exams
     return 60 * 60;
   }, [isUnitTest, questions.length, examNumber, examType]);
+
+  /** Shown on hover over the timer: what its time limit is based on. */
+  const timerBasisText = useMemo(() => {
+    const examName = subjectOnboardingTitle(examType);
+    const isPreview = !!examNumber && examNumber.includes('preview');
+    if (isPreview || isFullLengthMcqExamNumber(examNumber)) {
+      return `The timer matches the multiple-choice section of the ${examName} exam (${Math.round(initialTimeLimit / 60)} minutes). Don't worry, nothing happens when the timer runs out.`;
+    }
+    const kind = isCustomAssignment ? 'MCQ assignments' : 'unit tests';
+    // The timer only stops at 0:00: nothing is submitted or locked.
+    return `The timer for ${kind} is based on the time per question on the ${examName} exam. Don't worry, nothing happens when the timer runs out.`;
+  }, [examType, examNumber, isCustomAssignment, initialTimeLimit]);
 
   // Timer state
   const [timeRemaining, setTimeRemaining] = useState(initialTimeLimit);
@@ -2085,6 +2098,8 @@ export function FullExam({ questionBank, examType, questionType, examNumber, onT
                       </button>
                     </>
                   ) : null}
+                  {/* Key terms are only underlined in custom assignments */}
+                  {isCustomAssignment ? <KeyTermsToggle /> : null}
                   {/* Text size control */}
                   <div className="flex items-center border border-gray-300 rounded overflow-hidden">
                     <button
@@ -2119,13 +2134,24 @@ export function FullExam({ questionBank, examType, questionType, examNumber, onT
                     </button>
                   )}
                   {showTimer ? (
-                    <button
-                      onClick={() => setShowTimer(false)}
-                      className={`px-2 sm:px-3 py-1.5 text-xs font-mono font-bold rounded border ${timeRemaining <= 300 && timeRemaining > 0 ? 'border-red-400 text-red-600 bg-red-50' : 'border-gray-300 text-gray-900 bg-white'} min-w-[56px] sm:min-w-[72px] text-center`}
-                      title="Hide timer"
-                    >
-                      {formatTime(timeRemaining)}
-                    </button>
+                    <span className="group relative">
+                      <button
+                        onClick={() => setShowTimer(false)}
+                        className={`px-2 sm:px-3 py-1.5 text-xs font-mono font-bold rounded border ${timeRemaining <= 300 && timeRemaining > 0 ? 'border-red-400 text-red-600 bg-red-50' : 'border-gray-300 text-gray-900 bg-white'} min-w-[56px] sm:min-w-[72px] text-center`}
+                        aria-describedby="exam-timer-tooltip"
+                      >
+                        {formatTime(timeRemaining)}
+                      </button>
+                      {/* Hover or keyboard focus: how the time limit was set */}
+                      <span
+                        id="exam-timer-tooltip"
+                        role="tooltip"
+                        className="pointer-events-none invisible absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-left text-xs font-normal leading-relaxed text-gray-700 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                      >
+                        {timerBasisText}
+                        <span className="mt-1 block text-gray-500">Click to hide the timer.</span>
+                      </span>
+                    </span>
                   ) : (
                     <button
                       onClick={() => setShowTimer(true)}
@@ -2254,7 +2280,8 @@ export function FullExam({ questionBank, examType, questionType, examNumber, onT
               )}
               {/* For custom assignments: No timer, just calculator and drawing pad buttons */}
               {isCustomAssignment && (
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-3">
+                  <KeyTermsToggle />
                   <ExamToolIconButtons
                     showToolsPanel={showToolsPanel}
                     activeTool={activeTool}

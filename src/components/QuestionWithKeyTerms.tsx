@@ -6,6 +6,7 @@ import { keyTerms as macroKeyTerms } from '@/data/apMacroTerms';
 import { KeyTermTooltip } from './KeyTermTooltip';
 import { unit5MicroScaffoldTerms } from '@/data/unitMcqScaffoldTerms';
 import { ApGovQuestionText } from './ApGovQuestionText';
+import { useKeyTermHighlights } from '@/lib/keyTermHighlights';
 
 interface QuestionWithKeyTermsProps {
   questionText: string;
@@ -31,8 +32,14 @@ type UnifiedKeyTerm = {
 };
 
 export function QuestionWithKeyTerms({ questionText, unit, subject }: QuestionWithKeyTermsProps) {
+  // Hook before any early return. Students can switch underlines off with KeyTermsToggle.
+  const [highlightsOn] = useKeyTermHighlights();
+
   if (subject === 'ap_us_government') {
     return <ApGovQuestionText text={questionText} />;
+  }
+  if (!highlightsOn) {
+    return <>{questionText}</>;
   }
 
   // Build unified term sets for micro and macro
