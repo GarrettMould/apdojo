@@ -14,14 +14,29 @@ import { TUTORING_SESSION_TYPES, type TutoringSessionType } from '@/data/tutorin
 export function privateRateSession(code: string): TutoringSessionType | null {
   const standard = TUTORING_SESSION_TYPES.find((s) => s.id === 'single');
   if (!standard) return null;
-  for (const entry of (process.env.TUTORING_PRIVATE_RATES ?? '').split(',')) {
-    const [entryCode, calLink, price] = entry.split('|').map((part) => part.trim());
-    if (!entryCode || entryCode !== code) continue;
-    if (!calLink || !/^\d+(\.\d{2})?$/.test(price ?? '')) {
+  const wanted = cleanCode(code);
+  if (!wanted) return null;
+  // Forgiving about how the value was pasted: commas, semicolons or new lines between entries, stray quotes,
+  // spaces and invisible characters, a "$" on the price, or a full cal.com URL instead of the path.
+  for (const entry of (process.env.TUTORING_PRIVATE_RATES ?? '').split(/[,;\n\r]+/)) {
+    const [rawCode, rawLink, rawPrice] = entry.split('|');
+    if (cleanCode(rawCode ?? '') !== wanted) continue;
+    const calLink = (rawLink ?? '')
+      .replace(/[\s"'`​-‍﻿]/g, '')
+      .replace(/^https?:\/\/(app\.)?cal\.com\//i, '')
+      .replace(/\/+$/, '');
+    const price = (rawPrice ?? '').match(/\d+(\.\d{2})?/)?.[0];
+    if (!calLink || !price) {
       console.error('TUTORING_PRIVATE_RATES: an entry is missing its Cal.com link or has an invalid price');
       return null;
     }
     return { ...standard, id: 'private', price: `$${price}`, calLink };
   }
+  console.error(`TUTORING_PRIVATE_RATES: no entry for rate code "${wanted}"`);
   return null;
+}
+
+/** Codes are letters and digits only, so anything else around them is paste debris. */
+function cleanCode(value: string): string {
+  return value.replace(/[^a-zA-Z0-9]/g, '');
 }
