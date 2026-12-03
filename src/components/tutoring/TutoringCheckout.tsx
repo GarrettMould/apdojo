@@ -16,8 +16,18 @@ const headshotCrop = 'object-cover object-[50%_0%] scale-[1.35] origin-[50%_12%]
 /**
  * The booking checkout: an order summary (tutor, session, price, what's included, policies) beside the
  * Cal.com calendar, where the time, details and payment are entered. `?session=<id>` preselects a type.
+ * A private rate link has no "Back to tutoring", since that page shows the standard price.
  */
-export function TutoringCheckout({ sessions }: { sessions: TutoringSessionType[] }) {
+export function TutoringCheckout({
+  sessions,
+  isPrivateRate = false,
+  invalidRate = false,
+}: {
+  sessions: TutoringSessionType[];
+  isPrivateRate?: boolean;
+  /** The link had a rate code that doesn't match any private rate. */
+  invalidRate?: boolean;
+}) {
   const requested = useSearchParams().get('session');
   const [activeId, setActiveId] = useState(
     sessions.find((s) => s.id === requested)?.id ?? sessions[0]?.id,
@@ -28,13 +38,21 @@ export function TutoringCheckout({ sessions }: { sessions: TutoringSessionType[]
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-3 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="flex flex-col gap-3">
-        <Link
-          href="/tutoring"
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to tutoring
-        </Link>
+        {isPrivateRate ? null : (
+          <Link
+            href="/tutoring"
+            className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Back to tutoring
+          </Link>
+        )}
         <h1 className="text-[28px] font-bold tracking-tight text-slate-900 sm:text-[32px]">Book your session</h1>
+        {invalidRate ? (
+          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+            This private booking link isn&apos;t active, so the standard price is shown. If you were sent a custom
+            rate, please ask for a new link before booking.
+          </p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">

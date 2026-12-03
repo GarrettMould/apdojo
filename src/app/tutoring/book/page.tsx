@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { TUTORING_SESSION_TYPES } from '@/data/tutoring';
 import { TutoringCheckout } from '@/components/tutoring/TutoringCheckout';
 import { FEATURES } from '@/lib/featureFlags';
+import { privateRateSession } from '@/lib/tutoringPrivateRates';
 
 export const metadata: Metadata = {
   title: 'Book a Tutoring Session',
@@ -13,14 +14,28 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://apdojo.com/tutoring/book' },
 };
 
-/** The booking checkout, its own page so the calendar gets the whole screen. */
-export default function TutoringBookPage() {
+/**
+ * The booking checkout, its own page so the calendar gets the whole screen. `?rate=<code>` is a private link
+ * that shows one family's price and calendar (see tutoringPrivateRates).
+ */
+export default async function TutoringBookPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ rate?: string | string[] }>;
+}) {
   if (!FEATURES.tutoring) notFound();
+  const { rate } = await searchParams;
+  const code = (Array.isArray(rate) ? rate[0] : rate)?.trim();
+  const privateSession = code ? privateRateSession(code) : null;
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* useSearchParams (?session=) needs a Suspense boundary on a static page. */}
       <Suspense fallback={null}>
-        <TutoringCheckout sessions={TUTORING_SESSION_TYPES} />
+        <TutoringCheckout
+          key={privateSession ? code : 'standard'}
+          sessions={privateSession ? [privateSession] : TUTORING_SESSION_TYPES}
+          isPrivateRate={!!privateSession}
+          invalidRate={!!code && !privateSession}
+        />
       </Suspense>
     </div>
   );
