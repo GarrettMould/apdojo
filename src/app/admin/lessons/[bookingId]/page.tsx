@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, BarChart3, Check, Eye, Loader2, PencilLine, Sparkles } from 'lucide-react';
+import { ArrowLeft, BarChart3, Check, ExternalLink, Eye, Loader2, PencilLine, RotateCcw, Sparkles } from 'lucide-react';
 import SkillsEditor from './SkillsEditor';
 import BoardsEditor from './BoardsEditor';
 import ConfirmDialog from './ConfirmDialog';
@@ -22,15 +22,20 @@ import {
 import { useAuthContext } from '@/contexts/AuthContext';
 import {
   EMPTY_LESSON_NOTES,
+  EMPTY_STUDY_NOTES,
   LESSON_NOTE_FIELDS,
   MAX_NOTE_CHARS,
+  MAX_STUDY_NOTE_CHARS,
   MAX_TRANSCRIPT_CHARS,
+  STUDY_NOTE_FIELDS,
   buildSharedNotes,
+  hasStudyNotes,
   type AdminLessonDetail,
   type LessonCourse,
   type LessonBoardView,
   type LessonNotes,
   type LessonSkill,
+  type StudyNotes,
 } from '@/lib/tutoringLessons';
 
 
@@ -51,12 +56,16 @@ export default function AdminLessonEditorPage() {
   const [loadError, setLoadError] = useState<'not-found' | 'failed' | null>(null);
   const [transcript, setTranscript] = useState('');
   const [notes, setNotes] = useState<LessonNotes>(EMPTY_LESSON_NOTES);
+  const [studyNotes, setStudyNotes] = useState<StudyNotes>(EMPTY_STUDY_NOTES);
+  const [draftingStudy, setDraftingStudy] = useState(false);
+  const [studyDraftError, setStudyDraftError] = useState('');
   const [skills, setSkills] = useState<LessonSkill[]>([]);
   const [course, setCourse] = useState<LessonCourse | null>(null);
   const [boards, setBoards] = useState<LessonBoardView[]>([]);
   const [togglingLink, setTogglingLink] = useState(false);
   const [drafting, setDrafting] = useState(false);
-  const [confirmDraft, setConfirmDraft] = useState(false);
+  /** Which AI draft is waiting on "replace what's there?": everything, or just the study notes. */
+  const [confirmDraft, setConfirmDraft] = useState<'all' | 'study' | null>(null);
   const [draftError, setDraftError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -85,6 +94,7 @@ export default function AdminLessonEditorPage() {
       setLesson(data);
       setTranscript(data.transcript);
       setNotes(data.notes);
+      setStudyNotes(data.studyNotes ?? EMPTY_STUDY_NOTES);
       setSkills(data.skills);
       setCourse(data.course);
       setBoards(data.boards);
@@ -121,6 +131,7 @@ export default function AdminLessonEditorPage() {
           bookingId,
           transcript,
           notes,
+          studyNotes,
           skills,
           course,
           boards: boards.map(({ id, caption }) => ({ id, caption })),
@@ -213,45 +224,92 @@ export default function AdminLessonEditorPage() {
     setSaveState('idle');
   };
 
+  /** The course to draft with: fixed when the booking names it, otherwise the AI works it out. */
+  const draftCourse = lesson?.courseSource === 'booking' ? lesson.course : null;
+
+  /** Drafts the study notes; returns an error message, or null when it worked. */
+  const requestStudyNotes = async (): Promise<string | null> => {
+    if (!user) return 'Signed out';
+    try {
+      const res = await fetch('/api/admin/lessons/draft-study-notes', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript, course: draftCourse ?? course }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { studyNotes?: StudyNotes; error?: string };
+      if (!res.ok || !data.studyNotes) throw new Error(data.error ?? `Request failed: ${res.status}`);
+      setStudyNotes(data.studyNotes);
+      markChanged();
+      return null;
+    } catch (err) {
+      console.error('Failed to draft study notes:', err);
+      return err instanceof Error ? err.message : "Study notes didn't draft";
+    }
+  };
+
+  /** Drafts the notes, skills and study notes together: two requests at once, so either can fail alone. */
   const draftWithAi = async (confirmed = false) => {
     if (!user) return;
-    const hasNotes = Object.values(notes).some((v) => v.trim()) || skills.length > 0;
+    const hasNotes = Object.values(notes).some((v) => v.trim()) || skills.length > 0 || hasStudyNotes(studyNotes);
     if (hasNotes && !confirmed) {
-      setConfirmDraft(true);
+      setConfirmDraft('all');
       return;
     }
-    setConfirmDraft(false);
+    setConfirmDraft(null);
     setDrafting(true);
+    setDraftingStudy(true);
     setDraftError('');
-    try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/admin/lessons/draft', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transcript,
-          studentName: lesson?.studentName ?? null,
-          // A course named by the booking is fixed; otherwise the AI works it out again.
-          course: lesson?.courseSource === 'booking' ? lesson.course : null,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        notes?: LessonNotes;
-        skills?: LessonSkill[];
-        course?: LessonCourse | null;
-        error?: string;
-      };
-      if (!res.ok || !data.notes) throw new Error(data.error ?? `Request failed: ${res.status}`);
-      setNotes(data.notes);
-      setSkills(data.skills ?? []);
-      if (lesson?.courseSource !== 'booking') setCourse(data.course ?? null);
-      markChanged();
-    } catch (err) {
-      console.error('Failed to draft notes:', err);
-      setDraftError(err instanceof Error ? err.message : 'Could not draft notes');
-    } finally {
-      setDrafting(false);
+    setStudyDraftError('');
+    const notesDraft = (async () => {
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch('/api/admin/lessons/draft', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript,
+            studentName: lesson?.studentName ?? null,
+            course: draftCourse,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          notes?: LessonNotes;
+          skills?: LessonSkill[];
+          course?: LessonCourse | null;
+          error?: string;
+        };
+        if (!res.ok || !data.notes) throw new Error(data.error ?? `Request failed: ${res.status}`);
+        setNotes(data.notes);
+        setSkills(data.skills ?? []);
+        if (lesson?.courseSource !== 'booking') setCourse(data.course ?? null);
+        markChanged();
+      } catch (err) {
+        console.error('Failed to draft notes:', err);
+        setDraftError(err instanceof Error ? err.message : 'Could not draft notes');
+      } finally {
+        setDrafting(false);
+      }
+    })();
+    const studyDraft = (async () => {
+      const error = await requestStudyNotes();
+      if (error) setStudyDraftError(error);
+      setDraftingStudy(false);
+    })();
+    await Promise.all([notesDraft, studyDraft]);
+  };
+
+  /** Redrafts only the study notes, keeping the edited notes and skills. */
+  const redoStudyNotes = async (confirmed = false) => {
+    if (hasStudyNotes(studyNotes) && !confirmed) {
+      setConfirmDraft('study');
+      return;
     }
+    setConfirmDraft(null);
+    setDraftingStudy(true);
+    setStudyDraftError('');
+    const error = await requestStudyNotes();
+    if (error) setStudyDraftError(error);
+    setDraftingStudy(false);
   };
 
   const backLink = (
@@ -335,6 +393,7 @@ export default function AdminLessonEditorPage() {
           shared={lesson.shared}
           studentName={lesson.studentName}
           practice={lesson.practice}
+          studyNotesHref={`/admin/lessons/${encodeURIComponent(bookingId)}/study-notes?version=sent`}
           textLink={
             lesson.shareLink
               ? {
@@ -408,16 +467,16 @@ export default function AdminLessonEditorPage() {
           <button
             type="button"
             onClick={() => void draftWithAi()}
-            disabled={drafting || transcript.trim().length < 200}
+            disabled={drafting || draftingStudy || transcript.trim().length < 200}
             className={dojoButtonAccent}
           >
-            {drafting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
-            {drafting ? 'Drafting…' : 'Draft notes with AI'}
+            {drafting || draftingStudy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+            {drafting || draftingStudy ? 'Drafting…' : 'Draft notes with AI'}
           </button>
           {draftError ? (
             <span className="text-sm font-bold text-red-600">{draftError}</span>
           ) : (
-            <span className="text-xs font-medium text-slate-500">Fills in steps 2 and 3 from the transcript for you to review.</span>
+            <span className="text-xs font-medium text-slate-500">Fills in steps 2, 3 and 4 from the transcript for you to review.</span>
           )}
         </div>
       </section>
@@ -447,9 +506,72 @@ export default function AdminLessonEditorPage() {
         ))}
       </section>
 
-      <section className={`${dojoCard} flex flex-col gap-4 p-5 sm:p-7`}>
+      <section className={`${dojoCard} flex flex-col gap-5 p-5 sm:p-7`}>
         <StepHeading
           step={3}
+          title="Lesson Study Notes"
+          hint="A printable study guide of the lesson's key points. The family opens it from the notes; leave it empty to skip it."
+        />
+        {STUDY_NOTE_FIELDS.map(({ key, label, hint, rows }) => (
+          <label key={key} className="flex flex-col gap-1.5">
+            <span className="text-sm font-bold text-slate-900">
+              {label} <span className="font-normal text-slate-500">· {hint}</span>
+            </span>
+            {rows === 1 ? (
+              <input
+                value={studyNotes[key]}
+                onChange={(e) => {
+                  setStudyNotes((prev) => ({ ...prev, [key]: e.target.value }));
+                  markChanged();
+                }}
+                maxLength={200}
+                className={dojoInput}
+              />
+            ) : (
+              <textarea
+                value={studyNotes[key]}
+                onChange={(e) => {
+                  setStudyNotes((prev) => ({ ...prev, [key]: e.target.value }));
+                  markChanged();
+                }}
+                maxLength={MAX_STUDY_NOTE_CHARS}
+                rows={rows}
+                className={dojoInput}
+              />
+            )}
+          </label>
+        ))}
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() => void redoStudyNotes()}
+            disabled={drafting || draftingStudy || transcript.trim().length < 200}
+            className={dojoButtonSecondary}
+          >
+            {draftingStudy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RotateCcw className="h-4 w-4" aria-hidden />}
+            {draftingStudy ? 'Drafting study notes…' : hasStudyNotes(studyNotes) ? 'Redo study notes' : 'Draft study notes'}
+          </button>
+          {hasStudyNotes(studyNotes) ? (
+            dirty ? (
+              <span className="text-xs font-medium text-slate-500">Save the draft to preview it.</span>
+            ) : (
+              <a
+                href={`/admin/lessons/${encodeURIComponent(bookingId)}/study-notes`}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700"
+              >
+                Preview as the family sees it <ExternalLink className="h-4 w-4" aria-hidden />
+              </a>
+            )
+          ) : null}
+          {studyDraftError ? <span className="text-sm font-bold text-red-600">{studyDraftError}</span> : null}
+        </div>
+      </section>
+
+      <section className={`${dojoCard} flex flex-col gap-4 p-5 sm:p-7`}>
+        <StepHeading
+          step={4}
           title="Skills practiced"
           hint="Click a skill to rate it. Follow-up practice will focus on the red and yellow ones."
         />
@@ -465,7 +587,7 @@ export default function AdminLessonEditorPage() {
 
       <section className={`${dojoCard} flex flex-col gap-4 p-5 sm:p-7`}>
         <StepHeading
-          step={4}
+          step={5}
           title="Practice set"
           hint="Questions from the site's bank for the skills above. Goes out with the notes; no account needed to do it."
         />
@@ -530,15 +652,25 @@ export default function AdminLessonEditorPage() {
         </>
       )}
 
-      {confirmDraft ? (
+      {confirmDraft === 'all' ? (
         <ConfirmDialog
           title="Replace with a new AI draft?"
           tone="notice"
           confirmLabel="Replace notes"
           onConfirm={() => void draftWithAi(true)}
-          onClose={() => setConfirmDraft(false)}
+          onClose={() => setConfirmDraft(null)}
         >
-          Your current notes and skills will be replaced. Whiteboards and the transcript stay as they are.
+          Your current notes, skills and study notes will be replaced. Whiteboards and the transcript stay as they are.
+        </ConfirmDialog>
+      ) : confirmDraft === 'study' ? (
+        <ConfirmDialog
+          title="Redo the study notes?"
+          tone="notice"
+          confirmLabel="Redo study notes"
+          onConfirm={() => void redoStudyNotes(true)}
+          onClose={() => setConfirmDraft(null)}
+        >
+          Your current study notes will be replaced with a new draft. Your lesson notes and skills stay as they are.
         </ConfirmDialog>
       ) : null}
 
@@ -565,13 +697,14 @@ export default function AdminLessonEditorPage() {
       {sharing !== 'closed' ? (
         <ShareModal
           preview={{
-            ...buildSharedNotes(notes, skills, course, '', boards),
+            ...buildSharedNotes(notes, skills, course, '', boards, null, studyNotes),
             boards,
             practice:
               lesson.practice?.include && lesson.practice.questions.length > 0
                 ? { path: lesson.practice.path ?? '#', count: lesson.practice.questions.length }
                 : null,
           }}
+          studyNotesHref={hasStudyNotes(studyNotes) ? `/admin/lessons/${encodeURIComponent(bookingId)}/study-notes` : null}
           to={lesson.studentEmail}
           isUpdate={Boolean(lesson.shared)}
           sending={sharing === 'sending'}

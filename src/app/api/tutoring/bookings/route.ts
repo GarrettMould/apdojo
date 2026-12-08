@@ -6,7 +6,7 @@ import {
   type TutoringBooking,
   type TutoringBookingStatus,
 } from '@/lib/tutoringBookings';
-import { TUTORING_LESSONS_COLLECTION, readSharedNotes } from '@/lib/tutoringLessons';
+import { TUTORING_LESSONS_COLLECTION, readSharedNotes, studyNotesPath } from '@/lib/tutoringLessons';
 import { withBoardLinks } from '@/lib/lessonBoardsServer';
 
 export const runtime = 'nodejs';
@@ -56,6 +56,7 @@ export async function GET(req: Request) {
           attendeeName: typeof data.attendeeName === 'string' ? data.attendeeName : null,
           manageUrl: calManageBookingUrl(doc.id),
           lessonNotes: null,
+          studyNotesPath: null,
         });
       });
     }
@@ -67,7 +68,13 @@ export async function GET(req: Request) {
       for (const lessonDoc of await adminDb.getAll(...lessonRefs)) {
         const booking = byId.get(lessonDoc.id);
         const data = lessonDoc.data();
-        if (booking && data?.status === 'shared') booking.lessonNotes = readSharedNotes(data.shared);
+        if (booking && data?.status === 'shared') {
+          booking.lessonNotes = readSharedNotes(data.shared);
+          // The study notes page is keyed by the lesson's no-login link, so it opens only while that's on.
+          if (booking.lessonNotes?.studyNotes && typeof data.shareToken === 'string' && data.shareLinkEnabled !== false) {
+            booking.studyNotesPath = studyNotesPath(data.shareToken);
+          }
+        }
       }
       // Whiteboards get short-lived viewing links; the files themselves are private.
       await Promise.all(

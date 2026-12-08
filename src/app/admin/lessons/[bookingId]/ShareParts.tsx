@@ -117,6 +117,7 @@ export function ShareStatusBanner({ status, action }: { status: ShareStatus; act
 /** The exact notes the family will get, with the send button. */
 export function ShareModal({
   preview,
+  studyNotesHref = null,
   to,
   isUpdate,
   sending,
@@ -124,7 +125,9 @@ export function ShareModal({
   onSend,
   onClose,
 }: {
-  preview: Pick<SharedLessonNotes, 'notes' | 'skills' | 'boards' | 'practice'>;
+  preview: Pick<SharedLessonNotes, 'notes' | 'skills' | 'boards' | 'practice' | 'studyNotes'>;
+  /** The tutor's preview of the study notes. */
+  studyNotesHref?: string | null;
   to: string | null;
   isUpdate: boolean;
   sending: boolean;
@@ -173,7 +176,7 @@ export function ShareModal({
         </div>
 
         <div className="overflow-y-auto px-6 py-6 sm:px-7">
-          <LessonNotesView shared={preview} />
+          <LessonNotesView shared={preview} studyNotesHref={studyNotesHref} />
         </div>
 
         <div className="flex flex-col gap-4 border-t border-slate-100 px-6 pb-5 pt-4 sm:px-7">
@@ -427,10 +430,13 @@ export function SentLessonView({
   studentName,
   practice,
   textLink,
+  studyNotesHref = null,
 }: {
   shared: SharedLessonNotes;
   studentName: string | null;
   practice: LessonPracticeView | null;
+  /** The tutor's view of the sent study notes. */
+  studyNotesHref?: string | null;
   textLink: { message: string; url: string; enabled: boolean; toggling: boolean; onToggle: () => void } | null;
 }) {
   return (
@@ -444,7 +450,7 @@ export function SentLessonView({
             Exactly what {studentName ?? 'the student'} and their family see.
           </p>
         </div>
-        <LessonNotesView shared={shared} />
+        <LessonNotesView shared={shared} studyNotesHref={studyNotesHref} />
       </section>
 
       <PracticeCard practice={practice} />

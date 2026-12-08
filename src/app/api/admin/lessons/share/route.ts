@@ -11,11 +11,12 @@ import {
   readBoards,
   readSharedNotes,
   sanitizeSkills,
+  studyNotesPath,
   type LessonCourse,
 } from '@/lib/tutoringLessons';
 import { deleteBoardFiles, withBoardLinks } from '@/lib/lessonBoardsServer';
 import { practiceEncodedParam, practicePath, readStoredPractice } from '@/lib/practiceEngine';
-import { courseFor, readNotes, str } from '@/lib/tutoringLessonsServer';
+import { courseFor, readDraftStudyNotes, readNotes, str } from '@/lib/tutoringLessonsServer';
 import { lessonNotesEmail } from '@/lib/lessonNotesEmail';
 
 export const runtime = 'nodejs';
@@ -97,8 +98,20 @@ export async function POST(req: Request) {
     practice = { path: practicePath(encodedParam), count: stored.questionIds.length };
   }
 
-  const shared = buildSharedNotes(notes, sanitizeSkills(lesson?.skills), course, sharedAt, boards, practice);
+  const shared = buildSharedNotes(
+    notes,
+    sanitizeSkills(lesson?.skills),
+    course,
+    sharedAt,
+    boards,
+    practice,
+    readDraftStudyNotes(lesson),
+  );
   const isUpdate = lesson?.status === 'shared';
+  // The no-login link for texting: made once, then kept so links already sent keep working. Chosen before the
+  // email so the email can link to the study notes behind it.
+  const shareToken = str(lesson?.shareToken) ?? randomBytes(18).toString('base64url');
+  const shareLinkEnabled = lesson?.shareLinkEnabled !== false;
   const previous = isUpdate ? readSharedNotes(lesson?.shared) : null;
 
   let emailSent = false;
@@ -108,6 +121,7 @@ export async function POST(req: Request) {
       shared,
       lessonStart: str(booking.startTime),
       isUpdate,
+      studyNotesPath: shared.studyNotes && shareLinkEnabled ? studyNotesPath(shareToken) : null,
       // Locally, the email's links open the local server so changes can be checked before shipping.
       siteUrl: process.env.NODE_ENV === 'production' ? 'https://apdojo.com' : new URL(req.url).origin,
     });
@@ -138,9 +152,8 @@ export async function POST(req: Request) {
         sharedBy: adminUid,
         editedSinceShare: false,
         ...(practiceUpdate ? { practice: practiceUpdate } : {}),
-        // The no-login link for texting: made once, then kept so links already sent keep working.
-        shareToken: str(lesson?.shareToken) ?? randomBytes(18).toString('base64url'),
-        shareLinkEnabled: lesson?.shareLinkEnabled !== false,
+        shareToken,
+        shareLinkEnabled,
         shareCount: (typeof lesson?.shareCount === 'number' ? lesson.shareCount : 0) + 1,
       },
       { merge: true },

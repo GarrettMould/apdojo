@@ -4,14 +4,17 @@ import { db as adminDb } from '@/lib/firebase-admin';
 import { getAdminUid } from '@/lib/adminAuth';
 import { withBoardLinks } from '@/lib/lessonBoardsServer';
 import { practiceView, readStoredPractice } from '@/lib/practiceEngine';
-import { courseFor, matchesShared, notesStateFor, readNotes, sharedFor, str } from '@/lib/tutoringLessonsServer';
+import { courseFor, matchesShared, notesStateFor, readDraftStudyNotes, readNotes, sharedFor, str } from '@/lib/tutoringLessonsServer';
 import { TUTORING_BOOKINGS_COLLECTION } from '@/lib/tutoringBookings';
 import {
   EMPTY_LESSON_NOTES,
   LESSON_NOTE_FIELDS,
   MAX_BOARD_CAPTION_CHARS,
   MAX_NOTE_CHARS,
+  MAX_STUDY_NOTE_CHARS,
   MAX_TRANSCRIPT_CHARS,
+  EMPTY_STUDY_NOTES,
+  STUDY_NOTE_FIELDS,
   TUTORING_LESSONS_COLLECTION,
   isLessonCourse,
   buildSharedNotes,
@@ -71,6 +74,7 @@ export async function GET(req: Request) {
         ...toListItem(bookingId, bookingSnap.data() ?? {}, lesson),
         transcript: str(lesson?.transcript) ?? '',
         notes: readNotes(lesson),
+        studyNotes: readDraftStudyNotes(lesson),
         skills: sanitizeSkills(lesson?.skills),
         ...courseFor(bookingSnap.data() ?? {}, lesson),
         updatedAt: updatedAt?.toDate?.().toISOString() ?? null,
@@ -108,6 +112,7 @@ export async function PUT(req: Request) {
     bookingId?: unknown;
     transcript?: unknown;
     notes?: Record<string, unknown>;
+    studyNotes?: Record<string, unknown>;
     skills?: unknown;
     course?: unknown;
     boards?: unknown;
@@ -131,6 +136,14 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: `${label} is too long` }, { status: 400 });
     }
     notes[key] = value;
+  }
+  const studyNotes = { ...EMPTY_STUDY_NOTES };
+  for (const { key, label } of STUDY_NOTE_FIELDS) {
+    const value = str(body.studyNotes?.[key]) ?? '';
+    if (value.length > MAX_STUDY_NOTE_CHARS) {
+      return NextResponse.json({ error: `Study notes: ${label} is too long` }, { status: 400 });
+    }
+    studyNotes[key] = value;
   }
 
   try {
@@ -163,7 +176,7 @@ export async function PUT(req: Request) {
       : storedBoards;
     const wasShared = existingData?.status === 'shared';
     const editedSinceShare =
-      wasShared && !matchesShared(existingData, buildSharedNotes(notes, skills, lessonCourse, '', boards));
+      wasShared && !matchesShared(existingData, buildSharedNotes(notes, skills, lessonCourse, '', boards, null, studyNotes));
     await lessonRef.set(
       {
         bookingId,
@@ -174,6 +187,7 @@ export async function PUT(req: Request) {
         lessonStartTime: str(booking.startTime),
         transcript,
         notes,
+        studyNotes,
         skills,
         boards,
         // The AI-detected course; a course named by the booking takes precedence when reading.

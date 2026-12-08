@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- whiteboards come from short-lived signed links, not next/image */
-import { ArrowRight, ClipboardCheck, FileText, Sparkles, Target, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpenText, ClipboardCheck, ExternalLink, FileText, Sparkles, Target, type LucideIcon } from 'lucide-react';
 import {
   FAMILY_SKILL_LABELS,
   LESSON_NOTE_FIELDS,
@@ -94,6 +94,29 @@ function Whiteboards({ boards }: { boards: LessonBoardView[] }) {
   );
 }
 
+/** The Lesson Study Notes, as a file to open in a new tab. */
+function StudyNotesFile({ href, title }: { href: string; title: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-[0_8px_20px_-10px_rgba(15,23,42,0.25)] sm:p-5"
+    >
+      <span className="inline-flex h-12 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
+        <BookOpenText className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-slate-900">Lesson Study Notes</span>
+        <span className="block truncate text-sm text-slate-500">{title || 'Key points from the lesson'} · Print or save as PDF</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-blue-600">
+        Open <ExternalLink className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </a>
+  );
+}
+
 function SkillMeter({ level }: { level: SkillLevel }) {
   return (
     <span className="flex gap-1" aria-hidden>
@@ -111,12 +134,16 @@ function SkillMeter({ level }: { level: SkillLevel }) {
 export default function LessonNotesView({
   shared,
   tutorName = 'Garrett',
+  studyNotesHref = null,
 }: {
   shared: Pick<SharedLessonNotes, 'notes' | 'skills'> & {
     boards?: LessonBoardView[];
     practice?: SharedLessonNotes['practice'];
+    studyNotes?: SharedLessonNotes['studyNotes'];
   };
   tutorName?: string;
+  /** Where the Lesson Study Notes open; no card without it. */
+  studyNotesHref?: string | null;
 }) {
   const { notes, skills } = shared;
   const summary = notes.summary.trim();
@@ -191,6 +218,8 @@ export default function LessonNotesView({
           ) : null}
         </div>
       ) : null}
+
+      {studyNotesHref && shared.studyNotes ? <StudyNotesFile href={studyNotesHref} title={shared.studyNotes.title.trim()} /> : null}
 
       {boards.length > 0 ? <Whiteboards boards={boards} /> : null}
 

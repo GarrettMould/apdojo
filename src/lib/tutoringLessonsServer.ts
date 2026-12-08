@@ -4,16 +4,19 @@
 import type { DocumentData } from 'firebase-admin/firestore';
 import {
   EMPTY_LESSON_NOTES,
+  EMPTY_STUDY_NOTES,
   LESSON_NOTE_FIELDS,
   detectCourse,
   isLessonCourse,
   readBoards,
   readSharedNotes,
+  readStudyNotes,
   type AdminLessonDetail,
   type LessonCourse,
   type LessonNotes,
   type LessonNotesState,
   type SharedLessonNotes,
+  type StudyNotes,
 } from '@/lib/tutoringLessons';
 
 export const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
@@ -26,11 +29,17 @@ export function readNotes(lesson: DocumentData | undefined): LessonNotes {
   return notes;
 }
 
+/** The lesson's draft study notes, with empty fields when none are written. */
+export function readDraftStudyNotes(lesson: DocumentData | undefined): StudyNotes {
+  return readStudyNotes(lesson?.studyNotes) ?? { ...EMPTY_STUDY_NOTES, title: str(lesson?.studyNotes?.title) ?? '' };
+}
+
 function hasContent(lesson: DocumentData | undefined): boolean {
   if (!lesson) return false;
   return (
     Boolean(str(lesson.transcript)?.trim()) ||
     Object.values(readNotes(lesson)).some((v) => v.trim()) ||
+    readStudyNotes(lesson.studyNotes) !== null ||
     readBoards(lesson.boards).length > 0
   );
 }
@@ -57,8 +66,8 @@ export function sharedFor(lesson: DocumentData | undefined): AdminLessonDetail['
 export function matchesShared(lesson: DocumentData | undefined, current: SharedLessonNotes): boolean {
   const shared = readSharedNotes(lesson?.shared);
   if (!shared) return false;
-  const strip = ({ notes, skills, course, boards }: SharedLessonNotes) =>
-    JSON.stringify({ notes, skills, course, boards: boards.map(({ id, caption }) => ({ id, caption })) });
+  const strip = ({ notes, skills, course, boards, studyNotes }: SharedLessonNotes) =>
+    JSON.stringify({ notes, skills, course, studyNotes, boards: boards.map(({ id, caption }) => ({ id, caption })) });
   return strip(shared) === strip(current);
 }
 

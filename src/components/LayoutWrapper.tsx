@@ -33,10 +33,12 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
   const isUnitFrqPackPage = pathname?.startsWith('/unit-frq-pack');
   const isFullMCQExamPage = pathname?.startsWith('/preview/') || pathname?.match(/^\/ap-(macro|micro|stats)-mcq-practice-test-\d+/) || pathname?.startsWith('/full-mcq-exam-preview') || pathname?.startsWith('/full-mcq-exam') || pathname?.match(/^\/ap-(macro|micro|stats)-frq-practice-test-\d+/);
   const isCustomExamPage = pathname?.startsWith('/exam/custom');
+  // Lesson Study Notes (family page and tutor preview): a clean printable handout
+  const isStudyNotesPage = pathname?.endsWith('/study-notes');
 
   return (
     <div className="flex flex-col">
-      {!isPacketPrintPage && !isTutorPrintPreviewPage && !isWorksheetsPage && !isUnitTestPreviewPage && !isUnitMCQTestPage && !isUnitFrqPackPage && !isFullMCQExamPage && !isCustomExamPage && (
+      {!isPacketPrintPage && !isTutorPrintPreviewPage && !isWorksheetsPage && !isUnitTestPreviewPage && !isUnitMCQTestPage && !isUnitFrqPackPage && !isFullMCQExamPage && !isCustomExamPage && !isStudyNotesPage && (
         <Suspense fallback={<div className="h-20 bg-white" />}>
           <HeaderWithSuspense />
         </Suspense>
@@ -44,7 +46,7 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
       <main>
         {children}
       </main>
-      {!isGraphGymPage && !isUnitCheatSheetPage && !isPacketPrintPage && !isTutorPrintPreviewPage && !isWorksheetsPage && !isUnitTestPreviewPage && !isUnitMCQTestPage && !isUnitFrqPackPage && !isFullMCQExamPage && !isCustomExamPage && <Footer />}
+      {!isGraphGymPage && !isUnitCheatSheetPage && !isPacketPrintPage && !isTutorPrintPreviewPage && !isWorksheetsPage && !isUnitTestPreviewPage && !isUnitMCQTestPage && !isUnitFrqPackPage && !isFullMCQExamPage && !isCustomExamPage && !isStudyNotesPage && <Footer />}
     </div>
   );
 } 

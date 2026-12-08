@@ -113,7 +113,7 @@ function BookingCard({ booking, upcoming }: { booking: TutoringBooking; upcoming
           </button>
           {notesOpen ? (
             <div className="px-5 pb-6 pt-1 sm:px-6">
-              <LessonNotesView shared={notes} />
+              <LessonNotesView shared={notes} studyNotesHref={booking.studyNotesPath} />
             </div>
           ) : null}
         </div>

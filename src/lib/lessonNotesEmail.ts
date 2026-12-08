@@ -23,11 +23,14 @@ export function lessonNotesEmail({
   shared,
   lessonStart,
   isUpdate,
+  studyNotesPath = null,
   siteUrl = DEFAULT_SITE_URL,
 }: {
   shared: SharedLessonNotes;
   lessonStart: string | null;
   isUpdate: boolean;
+  /** Site-relative link to the Lesson Study Notes, when there are some and the no-login link is on. */
+  studyNotesPath?: string | null;
   /** Where the email's links point: the live site, or the local server in development. */
   siteUrl?: string;
 }): { subject: string; html: string; text: string } {
@@ -84,6 +87,17 @@ export function lessonNotesEmail({
         </div>`
     : '';
 
+  const studyNotesUrl = studyNotesPath ? `${SITE_URL}${studyNotesPath}` : null;
+  const studyNotesTitle = shared.studyNotes?.title.trim() || 'Key points from the lesson';
+  const studyNotesHtml = studyNotesUrl
+    ? `
+        <div style="margin: 24px 0 0; padding: 18px 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
+          <p style="margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #0f172a;">Lesson Study Notes</p>
+          <p style="margin: 0 0 14px; font-size: 14px; color: #475569;">${escapeHtml(studyNotesTitle)}. A study guide of today's key points, ready to print or save as a PDF.</p>
+          <a href="${studyNotesUrl}" style="display: inline-block; padding: 11px 20px; background: #0f172a; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px;">Open study notes</a>
+        </div>`
+    : '';
+
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 24px; color: #1e293b;">
       <p style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2563eb;">AP Dojo tutoring</p>
@@ -93,6 +107,7 @@ export function lessonNotesEmail({
         <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #0f172a;">${paragraphs(shared.notes.summary)}</p>
       </div>
       ${sections}
+      ${studyNotesHtml}
       ${practiceHtml}
       ${skills}
       ${boardsHtml}
@@ -114,6 +129,7 @@ export function lessonNotesEmail({
     ]),
     ...(shared.skills.length ? ['', 'SKILLS', ...shared.skills.map((s) => `- ${s.skill}: ${FAMILY_SKILL_LABELS[s.level]}`)] : []),
     ...(boardsLine ? ['', boardsLine] : []),
+    ...(studyNotesUrl ? ['', `LESSON STUDY NOTES: ${studyNotesUrl}`] : []),
     ...(practice ? ['', `PRACTICE SET (${practice.count} questions): ${practiceUrl}`] : []),
     '',
     `See all your lessons: ${SITE_URL}/my-bookings`,

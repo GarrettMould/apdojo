@@ -26,6 +26,8 @@ export interface TutoringBooking {
   manageUrl: string;
   /** The tutor's notes for this session, once shared with the family. */
   lessonNotes: SharedLessonNotes | null;
+  /** Where the lesson's study notes open, when there are some and the no-login link is on. */
+  studyNotesPath: string | null;
 }
 
 export function calManageBookingUrl(bookingUid: string): string {

@@ -139,6 +139,82 @@ export function sanitizeSkills(value: unknown, defaultAssessedBy: LessonSkill['a
 export const MAX_TRANSCRIPT_CHARS = 400_000;
 export const MAX_NOTE_CHARS = 10_000;
 
+/**
+ * The Lesson Study Notes: a study guide of the lesson's key points for the student, drafted from the transcript
+ * and edited by the tutor. Plain text like the notes, so each section is one text box in the editor.
+ */
+export interface StudyNotes {
+  /** The guide's title, such as "Exchange Rates and the Foreign Exchange Market". */
+  title: string;
+  /** The main points, one per line. */
+  keyIdeas: string;
+  /** One per line, as "Term: definition". */
+  keyTerms: string;
+  /** Graph shifts and formulas, one per line. */
+  graphsAndFormulas: string;
+  /** A problem from the lesson: the problem on the first line, then one step per line. */
+  workedExample: string;
+  /** Mistakes from this lesson and how to avoid them, one per line. */
+  commonMistakes: string;
+  /** Quick self-check questions, one per line, as "Question? A: answer". */
+  checkYourself: string;
+}
+
+export const EMPTY_STUDY_NOTES: StudyNotes = {
+  title: '',
+  keyIdeas: '',
+  keyTerms: '',
+  graphsAndFormulas: '',
+  workedExample: '',
+  commonMistakes: '',
+  checkYourself: '',
+};
+
+/** The sections of the study notes, in order, with the editor's hint for each. */
+export const STUDY_NOTE_FIELDS: { key: keyof StudyNotes; label: string; hint: string; rows: number }[] = [
+  { key: 'title', label: 'Title', hint: 'What the lesson was about.', rows: 1 },
+  { key: 'keyIdeas', label: 'Key ideas', hint: 'The main points, one per line.', rows: 5 },
+  { key: 'keyTerms', label: 'Key terms', hint: 'One per line, as "Term: definition".', rows: 4 },
+  { key: 'graphsAndFormulas', label: 'Graphs and formulas', hint: 'What shifts and why, or the formula; one per line.', rows: 3 },
+  { key: 'workedExample', label: 'Worked example', hint: 'The problem on the first line, then one step per line.', rows: 5 },
+  { key: 'commonMistakes', label: 'Common mistakes', hint: 'From this lesson, and how to avoid them; one per line.', rows: 3 },
+  { key: 'checkYourself', label: 'Check yourself', hint: 'One per line, as "Question? A: answer".', rows: 4 },
+];
+
+export const MAX_STUDY_NOTE_CHARS = 6_000;
+
+/** Reads stored study notes defensively; null when missing or empty. */
+export function readStudyNotes(value: unknown): StudyNotes | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const notes = { ...EMPTY_STUDY_NOTES };
+  for (const { key } of STUDY_NOTE_FIELDS) {
+    notes[key] = typeof v[key] === 'string' ? (v[key] as string).slice(0, MAX_STUDY_NOTE_CHARS) : '';
+  }
+  return hasStudyNotes(notes) ? notes : null;
+}
+
+/** A lesson date as families see it, e.g. "Monday, December 8". */
+export function lessonDateLabel(startTime: string | null, weekday = true): string | null {
+  if (!startTime) return null;
+  return new Date(startTime).toLocaleDateString('en-US', {
+    ...(weekday ? { weekday: 'long' as const } : {}),
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'America/New_York',
+  });
+}
+
+/** The study notes page behind a lesson's no-login texting link. */
+export function studyNotesPath(shareToken: string): string {
+  return `/n/${shareToken}/study-notes`;
+}
+
+/** Whether anything beyond the title is written. */
+export function hasStudyNotes(notes: StudyNotes | null | undefined): notes is StudyNotes {
+  return !!notes && STUDY_NOTE_FIELDS.some(({ key }) => key !== 'title' && notes[key].trim());
+}
+
 /** none: nothing written yet. draft: saved but not shared. shared: sent to the family. */
 export type LessonNotesState = 'none' | 'draft' | 'shared';
 
@@ -208,6 +284,8 @@ export interface SharedLessonNotes {
   boards: LessonBoardView[];
   /** The practice set sent with the notes: a link to it on the site. */
   practice: SharedPractice | null;
+  /** The Lesson Study Notes, when the tutor wrote them. */
+  studyNotes: StudyNotes | null;
 }
 
 export interface SharedPractice {
@@ -260,10 +338,12 @@ export function buildSharedNotes(
   sharedAt: string,
   boards: LessonBoard[] = [],
   practice: SharedPractice | null = null,
+  studyNotes: StudyNotes | null = null,
 ): SharedLessonNotes {
   return {
     boards: boards.map((b) => ({ ...b, url: '' })),
     practice,
+    studyNotes: hasStudyNotes(studyNotes) ? studyNotes : null,
     notes,
     skills: skills.map((s) => ({
       skill: s.skill,
@@ -304,6 +384,7 @@ export function readSharedNotes(value: unknown): SharedLessonNotes | null {
     sharedAt: v.sharedAt,
     boards: readBoards(v.boards).map((b) => ({ ...b, url: '' })),
     practice: readSharedPractice(v.practice),
+    studyNotes: readStudyNotes(v.studyNotes),
   };
 }
 
@@ -334,6 +415,8 @@ export interface AdminLessonListItem {
 export interface AdminLessonDetail extends AdminLessonListItem {
   transcript: string;
   notes: LessonNotes;
+  /** The draft Lesson Study Notes (empty fields when none are written). */
+  studyNotes: StudyNotes;
   skills: LessonSkill[];
   /** The lesson's course, from the booking when it names one, otherwise from the AI draft. */
   course: LessonCourse | null;
